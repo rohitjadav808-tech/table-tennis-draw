@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Table Tennis Draw</title>
+<meta name="claude:search" content="An editable table tennis knockout draw for 16, 32, 64 or 128 players. Enter player names and set scores and winners move to the next round. A navy tournament bracket that scrolls sideways by round.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;--bg:#0a1730;--card:#122b52;--win:#18505a;--ok:#86e0a6;--line:#6cc5f0;--ink:#f2f7ff;--mute:#9db4d6;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+header{padding:14px}
+h1{margin:0 0 10px;font-size:22px;background:none;border:0;color:var(--ink);padding:0;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid #35578a;border-radius:8px;padding:8px 10px}
+button{cursor:pointer}
+#title{font-size:22px;font-weight:700;width:100%;margin-bottom:10px}
+#draw{display:flex;overflow-x:auto;padding:0 14px 30px}
+.round{display:flex;flex-direction:column;flex:0 0 290px;margin-right:32px;scroll-margin:14px}
+.round h2{font-size:15px;color:var(--mute);margin:0 0 6px}
+.slot{flex:1;display:flex;align-items:center;position:relative;padding:6px 0}
+.round:not(:last-child) .slot::after{content:"";position:absolute;left:100%;width:16px;border-right:2px solid var(--line)}
+.round:not(:last-child) .slot:nth-of-type(odd)::after{top:50%;height:50%;border-top:2px solid var(--line)}
+.round:not(:last-child) .slot:nth-of-type(even)::after{bottom:50%;height:50%;border-bottom:2px solid var(--line)}
+.round+.round .slot::before{content:"";position:absolute;right:100%;width:16px;border-top:2px solid var(--line)}
+.match{width:100%;text-align:left;border:1px solid var(--ok);border-radius:12px;padding:8px}
+.match small{color:var(--mute)}
+.p{display:flex;gap:6px;align-items:center;padding:5px;border-radius:6px}
+.p.w{background:var(--win);color:var(--ok)}
+.p span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.p i{font-style:normal;min-width:20px;text-align:center;font-size:13px}
+.p em{font-style:normal;font-size:12px;color:var(--mute)}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(420px,94vw)}
+dialog input,textarea{width:100%}
+.sets{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0 14px}
+.sets input{padding:6px 0;text-align:center;min-width:0}
+[hidden]{display:none!important}
+nav{display:flex;gap:6px;margin-bottom:10px}nav button{flex:1}nav button.on{background:var(--line);color:var(--bg);font-weight:700}
+.page{padding:0 14px 30px}
+#groups{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));margin-top:12px}
+.group{background:var(--card);border-radius:12px;padding:10px;overflow-x:auto}
+.group h2{margin:0 0 6px;font-size:16px}
+table{width:100%;border-collapse:collapse;margin-bottom:8px}td,th{text-align:left;padding:4px}tr.q{background:var(--win);color:var(--ok)}
+.gm{display:block;width:100%;text-align:left;margin-top:4px}
+#cat{width:100%;margin-bottom:8px;font-weight:700}
+body.ro nav,body.ro .bar button,body.ro .bar select:not(#jump),body.ro .pick,body.ro #online{display:none!important}
+body.ro .gm,body.ro .match,body.ro #title,body.ro tr{pointer-events:none}
+body.ro #best{pointer-events:none}
+body.ro .round select{pointer-events:none}
+body.ro #conv{display:none!important}
+nav{flex-wrap:wrap}
+body.rankonly #total,body.rankonly #conv,body.rankonly p:has(#best),body.rankonly p:has(#dl){display:none!important}
+#rank table{white-space:nowrap}#rank th,#rank td{border:1px solid #35578a;text-align:center}#rank tr:nth-child(even){background:var(--win)}
+
+:root{color-scheme:light;--bg:#f3f5f9;--card:#fff;--win:#e3f4ea;--ok:#11703f;--line:#2563eb;--ink:#14213d;--mute:#5b6b85;--edge:#d8dfea}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1220;--card:#172033;--win:#14382a;--ok:#7ee2a8;--line:#6ea8fe;--ink:#eef2f9;--mute:#9aa8c0;--edge:#2a3752}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1220;--card:#172033;--win:#14382a;--ok:#7ee2a8;--line:#6ea8fe;--ink:#eef2f9;--mute:#9aa8c0;--edge:#2a3752}
+body{background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--edge);box-shadow:0 2px 10px #0000000d}
+.brand{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--line);margin-bottom:6px}
+input,select,button,textarea{border-color:var(--edge);border-radius:10px}
+button{font-weight:600}button:active{transform:scale(.98)}
+#title{border:0;padding:4px 0;background:transparent}
+nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+nav button{flex:1 0 auto;border:0;background:transparent;color:var(--mute)}
+nav button.on{background:var(--line);color:var(--card)}
+.page{padding:14px;max-width:1100px;margin:0 auto}
+#players,#pts,#rk,#share{background:var(--card);border:1px solid var(--edge);border-radius:16px;margin:14px auto;width:calc(100% - 28px)}
+#msg{width:auto;margin:10px 14px 0!important;padding:10px 12px;border-radius:10px;background:var(--win);color:var(--ok)}
+#msg:empty{display:none}
+#padd,#make,#tsave,#pub,#live,#send{background:var(--line);border-color:var(--line);color:var(--card)}
+.group,.match{background:var(--card);border:1px solid var(--edge);box-shadow:0 2px 8px #0000000f}
+.gm,dialog input,dialog{border-color:var(--edge)}
+th{color:var(--mute);font-size:12px;text-transform:uppercase}td,th{border-bottom:1px solid var(--edge)}
+#rank th,#rank td{border-color:var(--edge);padding:8px}
+h2{font-size:17px}
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a1730"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
+<header><div class="brand">🏓 TT TOURNAMENT MANAGER</div>
+<input id="title" aria-label="Tournament name">
+<p id="nojs" style="background:#7a2e2e;padding:10px;border-radius:8px">Buttons chalane ke liye is page ko Chrome ya Safari browser me kholo. File preview me ye kaam nahi karega.</p><select id="cat" aria-label="Category"><option value="0">Men's Singles</option><option value="1">Women's Singles</option><option value="12">Junior (U-19) Boys Singles</option><option value="13">Junior (U-19) Girls Singles</option><option value="10">Junior (U-17) Boys Singles</option><option value="11">Junior (U-17) Girls Singles</option><option value="8">Sub-Junior (U-15) Boys Singles</option><option value="9">Sub-Junior (U-15) Girls Singles</option><option value="6">Cadet (U-13) Boys Singles</option><option value="7">Cadet (U-13) Girls Singles</option><option value="4">Hopes (U-11) Boys Singles</option><option value="5">Hopes (U-11) Girls Singles</option><option value="2">Hopes (U-9) Boys Singles</option><option value="3">Hopes (U-9) Girls Singles</option><option value="20">30+ Men's Singles</option><option value="21">30+ Women's Singles</option><option value="22">40+ Men's Singles</option><option value="23">40+ Women's Singles</option><option value="24">50+ Men's Singles</option><option value="25">50+ Women's Singles</option><option value="26">Men's Doubles</option><option value="27">Women's Doubles</option><option value="28">Mixed Doubles</option></select><div class="bar" id="online" style="margin-bottom:8px"><button id="pub">Publish this category online</button></div><p style="margin:0 0 8px"><button id="dl">Download updated draw</button></p><p style="margin:0 0 8px"><label><b>Group matches best of:</b> <select id="best" aria-label="Match length"><option value="1">Best of 1</option><option value="3">Best of 3</option><option value="5">Best of 5</option><option value="7">Best of 7</option></select></label></p><p id="conv" style="margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px"><button id="to1">Purane results Best of 1 karo</button><button id="undo1">Undo</button></p><p id="total" style="margin:0 0 8px;color:var(--ok)"></p>
+<nav><button data-tab="players">Players</button><button data-tab="grp">Groups</button><button data-tab="ko">Knockout</button><button data-tab="pts">Points</button><button data-tab="rk">Ranking</button><button data-tab="share">Share</button></nav>
+<div class="bar" id="kobar">
+<select id="size" aria-label="Draw size"><option value="256">Round of 256</option><option value="128">Round of 128</option><option value="64">Round of 64</option><option value="32">Round of 32</option><option value="16">Round of 16</option><option value="8">Quarterfinals</option><option value="4">Semifinals</option></select>
+
+<select id="jump" aria-label="Jump to round"></select>
+<button id="auto">Qualifier wise draw</button><button id="seeded">Seeding wise draw</button><button id="empty">Manual (empty) draw</button><datalist id="names"></datalist><button id="bulk">Add all players</button>
+<button id="live">Live draw</button><button id="swapko">Swap players</button><button id="reset">Clear scores</button>
+</div></header>
+<p class="page" id="msg" role="status"></p>
+<section class="page" id="players"><p>Type one player per line: Name, Team. Put your strongest players first so they are placed in different groups.</p><div class="bar" style="margin-bottom:10px"><input id="pname" placeholder="Player name" aria-label="Player name"><input id="pteam" placeholder="Team / city" aria-label="Team"><label><input type="checkbox" id="pdir"> Direct knockout</label><button id="padd">Add player</button></div><p>Ya poori list ek saath paste karo:</p><textarea id="list" rows="14" placeholder="Arun, TN&#10;Ravi, PSPB"></textarea><p id="count"></p><p>Seed: 1 = sabse strong. Direct: group khele bina seedha knockout.</p><div style="overflow-x:auto"><table id="ptable"></table></div></section>
+<section class="page" id="grp"><div class="bar"><select id="gsize" aria-label="Players per group"><option value="3">3 per group</option><option value="4">4 per group</option><option value="5">5 per group</option><option value="6">6 per group</option><option value="7">7 per group</option><option value="8">8 per group</option></select><select id="qual" aria-label="Qualifiers per group"><option value="1">Top 1 qualifies</option><option value="2">Top 2 qualify</option><option value="3">Top 3 qualify</option><option value="4">Top 4 qualify</option><option value="5">Top 5 qualify</option><option value="6">Top 6 qualify</option><option value="7">Top 7 qualify</option></select><button id="make">Auto groups</button><button id="manual">Manual groups</button><button id="swapg">Swap players</button><select id="qmode" aria-label="Qualification"><option value="auto">Auto qualify (points se)</option><option value="manual">Manual qualify (naam tap karo)</option></select><button id="addg">Add empty group</button><button id="send">Send qualifiers to knockout</button></div><div id="groups"></div></section>
+<main id="draw"></main>
+<section class="page" id="share" hidden><h2>Share aur download</h2></section>
+<section class="page" id="pts" hidden><h2>Tournament save karo</h2><div class="bar"><input type="date" id="tdate" aria-label="Tournament date"><select id="tlevel" aria-label="Tournament level"><option value="0">Championship (Winner 180)</option><option value="1">Championship (Winner 120)</option><option value="2" selected>Tournament (Winner 90)</option><option value="3">GSTTA State Ranking (Winner 50)</option><option value="4">GSTTA State &amp; Inter-District (Winner 90)</option></select><button id="tsave">Save tournament</button><button id="tnew">Naya tournament</button></div><div id="tlist"></div>
+<h2>Round ke points</h2><div id="pform" style="overflow-x:auto"></div>
+</section>
+<section class="page" id="rk" hidden><h2>Player ranking</h2><p><button id="rdl">Download ranking</button></p><p>Total me best <input type="number" id="bestn" min="1" value="4" inputmode="numeric" style="width:60px"> tournaments</p><div class="bar"><select id="rcat" aria-label="Ranking category"></select><select id="period" aria-label="Period"></select></div><div id="rank" style="overflow-x:auto"></div></section>
+<dialog id="dlg"></dialog>
+<script>
+const $=id=>document.getElementById(id),KEY='tt-draw-v1';
+let S={title:'My Table Tennis Tournament',size:32,best:5,draws:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+let CAT=0,RO=false;
+const save=()=>{if(RO)return;try{localStorage.setItem('tt-cat:'+CAT,JSON.stringify(S));localStorage.setItem('tt-title',S.title)}catch(e){}autoPub()};
+const D=()=>S.draws[S.size]??={players:Array.from({length:S.size},(_,i)=>({n:'',t:''})),scores:{}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let M={};
+function build(){
+ const d=D(),need=Math.ceil(S.best/2),rounds=[];M={};
+ let prev=d.players.map((p,i)=>p.n.trim()?i:null);
+ for(let r=0;prev.length>1;r++){
+  const next=[],list=[];
+  for(let i=0;i<prev.length;i+=2){
+   const a=prev[i],b=prev[i+1],id=r+'-'+i/2,rec=d.scores[id];
+   const sets=rec&&rec.pair===a+'|'+b?rec.sets:[];
+   let wa=0,wb=0,win;
+   S.kb??=S.best;const bo=sets.length&&rec.bo||S.rb[prev.length/2]||S.kb,need=Math.ceil(bo/2);[wa,wb]=tally(sets,bo);
+   if(a===null)win=b;else if(b===null)win=a;
+   else if(wa===need)win=a;else if(wb===need)win=b;
+   M[id]={id,r,a,b,bo,sets,wa,wb,win};list.push(M[id]);next.push(win);
+  }
+  rounds.push(list);prev=next;
+ }
+ return rounds;
+}
+const label=n=>n===1?'Final':n===2?'Semifinals':n===4?'Quarterfinals':'Round of '+n*2;
+const nm=i=>i===null?'Bye':i===undefined?'To be decided':D().players[i].n;
+function row(m,i,side){
+ const p=D().players[i];
+ return `<div class="p ${i!=null&&m.win===i?'w':''}"><span>${p&&S.meta[p.n]?.s?'['+esc(S.meta[p.n].s)+'] ':''}${esc(i===undefined?'Winner of match '+(m.id.split('-')[1]*2+side+1):nm(i))}${p&&S.meta[p.n]?.d?' (Direct)':''} <em>${esc(p?p.t:'')}</em></span><b>${side?m.wb:m.wa}</b>${m.sets.slice(0,m.bo).map(s=>`<i>${+s[side]}</i>`).join('')}</div>`;
+}
+function render(){
+ const rounds=build(),x=$('draw').scrollLeft;
+ $('draw').innerHTML=rounds.map((l,r)=>`<section class="round" id="r${r}"><h2>${label(l.length)} <select data-n="${l.length}" aria-label="${label(l.length)} best of">${[1,3,5,7].map(v=>`<option value="${v}" ${(S.rb[l.length]||S.kb)===v?'selected':''}>Best of ${v}</option>`).join('')}</select></h2>${l.map((m,i)=>`<div class="slot"><button class="match" data-id="${m.id}"><small>Match ${i+1}</small>${row(m,m.a,0)}${row(m,m.b,1)}</button></div>`).join('')}</section>`).join('');
+ $('draw').scrollLeft=x;
+ $('jump').innerHTML='<option value="">Jump to round</option>'+rounds.map((l,r)=>`<option value="${r}">${label(l.length)}</option>`).join('');
+ totals();
+}
+function open(html,onSave){
+ const g=$('dlg');g.innerHTML=html+'<div class="bar"><button id="ok">Save</button><button id="no">Cancel</button></div>';
+ $('ok').onclick=()=>{onSave();save();g.close();render();groups()};$('no').onclick=()=>g.close();g.showModal();
+}
+$('draw').onchange=e=>{const n=e.target.dataset.n;if(!n)return;S.rb[n]=+e.target.value;save();render()};
+$('draw').onclick=e=>{
+ const el=e.target.closest('.match');if(!el)return;
+ const m=M[el.dataset.id],d=D();
+ const player=(i,k)=>i==null&&m.r?`<p>${nm(i)}</p>`:`<p><input id="n${k}" list="names" autocomplete="off" placeholder="Choose or type a name (empty means bye)" value="${esc(i==null?'':d.players[i].n)}"><input id="t${k}" placeholder="Team or state" value="${esc(i==null?'':d.players[i].t)}"></p><div class="sets">${Array.from({length:m.bo},(_,s)=>`<input type="number" min="0" inputmode="numeric" aria-label="Player ${k+1} set ${s+1}" id="s${k}-${s}" value="${m.sets[s]?m.sets[s][k]:''}">`).join('')}</div>`;
+ open(player(m.a,0)+player(m.b,1),()=>{
+  const slot=+m.id.split('-')[1]*2;
+  const ids=[m.a,m.b].map((i,k)=>{
+   if(!$('n'+k))return i;
+   const j=i??slot+k,n=$('n'+k).value.trim();
+   const saved=parse().find(p=>p.n===n),old=d.players[j].n;
+   if(n&&n!==old)d.players.forEach((p,q)=>{if(q!==j&&p.n===n)d.players[q]={n:'',t:''}});
+   d.players[j]={n,t:saved&&n!==old?saved.t:$('t'+k).value.trim()};
+   return n?j:null;
+  });
+  const sets=[];
+  for(let s=0;s<m.bo;s++){
+   const x=$('s0-'+s),y=$('s1-'+s);
+   if(x&&y&&x.value!==''&&y.value!=='')sets.push([+x.value,+y.value]);
+  }
+  d.scores[m.id]={pair:ids[0]+'|'+ids[1],sets,bo:m.bo};
+ });
+};
+$('bulk').onclick=()=>open(`<p>One player per line, in draw order: Name, Team. Line 1 plays line 2. Empty lines are byes. This clears scores.</p><textarea id="all" rows="12">${esc(D().players.map(p=>p.t?p.n+', '+p.t:p.n).join('\n'))}</textarea>`,()=>{
+ const lines=$('all').value.split('\n');
+ S.draws[S.size]={players:Array.from({length:S.size},(_,i)=>{const [n='',...t]=(lines[i]||'').split(',');return{n:n.trim(),t:t.join(',').trim()}}),scores:{}};
+});
+let armed;
+$('reset').onclick=e=>{
+ const b=e.target;
+ if(!armed){b.textContent='Tap again to clear';armed=setTimeout(()=>{armed=0;b.textContent='Clear scores'},3000);return}
+ clearTimeout(armed);armed=0;b.textContent='Clear scores';D().scores={};save();render();
+};
+$('title').value=S.title;$('size').value=S.size;$('best').value=S.best;
+$('title').oninput=e=>{S.title=e.target.value;save()};
+$('size').onchange=e=>{S.size=+e.target.value;save();render()};
+$('best').onchange=e=>{
+ for(const k in S.gm)if(S.gm[k].length)S.gmb[k]??=S.best;
+ for(const d of Object.values(S.draws))for(const r of Object.values(d.scores))if(r.sets.length)r.bo??=S.best;
+ S.kb??=S.best;S.best=+e.target.value;save();render();groups()};
+$('jump').onchange=e=>{if(e.target.value)$('r'+e.target.value).scrollIntoView({behavior:'smooth',inline:'start'});e.target.value=''};
+function tally(sets,best=S.best){
+ const need=Math.ceil(best/2);let a=0,b=0;
+ for(const [x,y] of sets.slice(0,best)){const hi=Math.max(x,y),gap=Math.abs(x-y);if(a<need&&b<need&&(hi===11&&gap>=2||hi>11&&gap===2))x>y?a++:b++}
+ return [a,b];
+}
+S.list??='';S.groups??=[];S.gm??={};S.gsize??=4;S.qual??=2;
+const parse=()=>S.list.split('\n').map(l=>{const [n='',...t]=l.split(',');return{n:n.trim(),t:t.join(',').trim()}}).filter(p=>p.n);
+function table(g){
+ const rows=S.groups[g].map(p=>({p,w:0,l:0,pts:0,sd:0,pd:0}));let done=true;
+ rows.forEach((a,i)=>rows.forEach((b,j)=>{
+  if(j<=i)return;
+  const sets=S.gm[g+'-'+i+'-'+j]||[],bo=S.gm[g+'-'+i+'-'+j]&&S.gmb[g+'-'+i+'-'+j]||S.best,[x,y]=tally(sets,bo);
+  if(Math.max(x,y)<Math.ceil(bo/2)){done=false;return}
+  const win=x>y?a:b,lose=x>y?b:a;win.w++;win.pts+=1;lose.l++;
+  a.sd+=x-y;b.sd+=y-x;
+  for(const [u,v] of sets){a.pd+=u-v;b.pd+=v-u}
+ }));
+ rows.sort((a,b)=>b.pts-a.pts||b.sd-a.sd||b.pd-a.pd);
+ return{rows,done};
+}
+function groups(){
+ $('groups').innerHTML=S.groups.map((list,g)=>{
+  const {rows,done}=table(g);let ms='';
+  list.forEach((a,i)=>list.forEach((b,j)=>{if(j>i){const k=g+'-'+i+'-'+j,s=S.gm[k],r=s?tally(s,S.gmb[k]||S.best):null;ms+=`<button class="gm" data-g="${k}">${esc(a.n)} ${r?r[0]+' : '+r[1]:'vs'} ${esc(b.n)}</button>`}}));
+  return `<div class="group"><h2>Group ${g+1} (${list.length} players)</h2><p style="margin:0 0 6px">Matches hue: ${rows.reduce((n,r)=>n+r.w,0)} / ${list.length*(list.length-1)/2}</p><button class="pick" data-p="${g}">Choose players</button><table><tr><th>Player</th><th>Played</th><th>Won</th><th>Lost</th><th>Points</th><th>Set +/-</th><th>Score +/-</th></tr>${rows.map((r,i)=>`<tr data-n="${esc(r.p.n)}" class="${(S.qmode==='manual'?S.picked[r.p.n]:done&&i<S.qual)?'q':''}"><td>${i+1}. ${esc(r.p.n)}</td><td>${r.w+r.l}</td><td>${r.w}</td><td>${r.l}</td><td>${r.pts}</td><td>${r.sd}</td><td>${r.pd}</td></tr>`).join('')}</table>${ms}</div>`;
+ }).join('');
+ totals();
+}
+$('groups').onclick=e=>{
+ const tr=e.target.closest('tr[data-n]');if(tr){if(S.qmode==='manual'){S.picked[tr.dataset.n]=!S.picked[tr.dataset.n];save();groups()}return}
+ const c=e.target.closest('.pick');if(c){pick(+c.dataset.p);return}
+ const b=e.target.closest('.gm');if(!b)return;
+ const k=b.dataset.g,[g,i,j]=k.split('-').map(Number),s=S.gm[k]||[],bo=s.length&&S.gmb[k]||S.best;
+ open([i,j].map((p,side)=>`<p>${esc(S.groups[g][p].n)}</p><div class="sets">${Array.from({length:bo},(_,n)=>`<input type="number" min="0" inputmode="numeric" aria-label="Set ${n+1}" id="g${side}-${n}" value="${s[n]?s[n][side]:''}">`).join('')}</div>`).join(''),()=>{
+  const out=[];
+  for(let n=0;n<bo;n++){const x=$('g0-'+n).value,y=$('g1-'+n).value;if(x!==''&&y!=='')out.push([+x,+y])}
+  S.gm[k]=out;S.gmb[k]=bo;
+ });
+};
+let sure;
+$('make').onclick=()=>{
+ const p=parse().filter(x=>!meta(x.n).d).sort((a,b)=>rank(a)-rank(b));
+ if(p.length<3){$('msg').textContent='Add at least 3 players in step 1.';return}
+ if(Object.keys(S.gm).length&&!sure){sure=1;$('msg').textContent='This erases group scores. Tap Make groups again to continue.';return}
+ sure=0;
+ const n=Math.max(1,S.gsize===3?Math.floor(p.length/3):Math.ceil(p.length/S.gsize));
+ S.groups=Array.from({length:n},()=>[]);S.gm={};
+ p.forEach((x,i)=>{const r=Math.floor(i/n),c=i%n;S.groups[r%2?n-1-c:c].push(x)});
+ $('msg').textContent=n+' groups made.';save();groups();
+};
+S.meta??={};
+const meta=n=>S.meta[n]||{},rank=p=>+meta(p.n).s||1e4;
+S.picked??={};S.qmode??='auto';
+function totals(){
+ if(!S.groups||!S.meta)return;
+ $('total').textContent='Total players: '+parse().length+' | Groups me: '+S.groups.reduce((n,l)=>n+l.length,0)+' | Knockout me: '+D().players.filter(p=>p.n.trim()).length;
+}
+function swapper(items,done){
+ if(items.length<2){$('msg').textContent='Swap ke liye pehle draw ya groups banao.';return}
+ const o=items.map((x,i)=>`<option value="${i}">${esc(x.text)}</option>`).join('');
+ open(`<p>Do players chuno, unki jagah badal jayegi. Sirf unke purane scores hatenge.</p><p><select id="sa" style="width:100%">${o}</select></p><p><select id="sb" style="width:100%">${o}</select></p>`,()=>done(items[$('sa').value],items[$('sb').value]));
+}
+$('swapko').onclick=()=>{
+ const d=D();
+ swapper(d.players.map((p,i)=>({i,text:(i+1)+'. '+(p.n||'Bye')})),(a,b)=>{
+  if(a.i===b.i)return;
+  [d.players[a.i],d.players[b.i]]=[d.players[b.i],d.players[a.i]];
+  for(const k in d.scores)if(d.scores[k].pair.split('|').some(x=>x===''+a.i||x===''+b.i))delete d.scores[k];
+ });
+};
+$('swapg').onclick=()=>{
+ swapper(S.groups.flatMap((l,g)=>l.map((p,i)=>({g,i,text:'Group '+(g+1)+': '+p.n}))),(a,b)=>{
+  if(a.g===b.g)return;
+  keepScores(()=>{[S.groups[a.g][a.i],S.groups[b.g][b.i]]=[S.groups[b.g][b.i],S.groups[a.g][a.i]]});
+ });
+};
+$('manual').onclick=()=>{
+ const n=parse().filter(x=>!meta(x.n).d).length;
+ if(!n){$('msg').textContent='Pehle step 1 me players add karo.';return}
+ if(S.groups.some(l=>l.length)&&!sure){sure=1;$('msg').textContent='Purane groups hat jayenge. Dobara Manual groups tap karo.';return}
+ sure=0;S.groups=Array.from({length:Math.ceil(n/S.gsize)},()=>[]);S.gm={};S.picked={};save();groups();
+ $('msg').textContent='Har group me Choose players tap karke players daalo.';
+};
+$('qmode').value=S.qmode;$('qmode').onchange=e=>{S.qmode=e.target.value;save();groups()};
+function place(list){
+ const say=t=>{$('msg').textContent=t};
+ if(list.length<2){say('Knockout ke liye kam se kam 2 players chahiye.');return}
+ if(list.length>256){say('256 se zyada players ho gaye. Qualify number kam karo.');return}
+ let size=4;while(size<list.length)size*=2;
+ let seeds=[1];while(seeds.length<size)seeds=seeds.flatMap(s=>[s,seeds.length*2+1-s]);
+ const pos=list.map((_,i)=>seeds.indexOf(i+1)),players=Array.from({length:size},()=>({n:'',t:''})),used={};
+ let free=[],tier;
+ list.forEach((e,i)=>{
+  if(e.tier!==tier){tier=e.tier;free=pos.filter((_,j)=>list[j].tier===tier)}
+  const h=used[e.g]??=[0,0],half=f=>f<size/2?0:1;
+  let k=0;if(e.g!==undefined)k=Math.max(0,free.findIndex(f=>h[half(f)]<=h[1-half(f)]));
+  const f=free.splice(k,1)[0];h[half(f)]++;players[f]={...e.p};
+ });
+ S.draws[size]={players,scores:{}};S.size=size;$('size').value=size;say('');save();render();show('ko');
+}
+$('send').onclick=$('auto').onclick=()=>{
+ const t=S.groups.map((_,g)=>table(g)),all=parse(),direct=all.filter(p=>meta(p.n).d).sort((a,b)=>rank(a)-rank(b));
+ const man=S.qmode==='manual';
+ if(man)t.forEach(x=>x.rows=x.rows.filter(r=>S.picked[r.p.n]));
+ else if(t.some(x=>!x.done||!x.rows.length)){$('msg').textContent='Pehle saare group matches complete karo (khali group mat chhodo).';return}
+ const list=direct.map(p=>({p,tier:0}));
+ for(let r=0;r<(man?8:S.qual);r++){
+  const q=[];t.forEach((x,g)=>{const p=x.rows[r]?.p;if(p&&!meta(p.n).d)q.push({p,g,tier:r+1})});
+  if(r%2)q.reverse();
+  list.push(...q.sort((a,b)=>rank(a.p)-rank(b.p)));
+ }
+ place(list);
+};
+$('seeded').onclick=()=>place(parse().sort((a,b)=>rank(a)-rank(b)).map(p=>({p,tier:0})));
+$('ptable').onchange=e=>{
+ const el=e.target,n=parse()[el.dataset.i].n,m=S.meta[n]??={};
+ if(el.type==='checkbox')m.d=el.checked;else m.s=el.value;
+ save();render();count();
+};
+function show(tab){
+ for(const [id,on] of [['players',tab==='players'],['grp',tab==='grp'],['draw',tab==='ko'],['kobar',tab==='ko'],['pts',tab==='pts'],['rk',tab==='rk'],['share',tab==='share']])$(id).hidden=!on;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+}
+document.querySelector('nav').onclick=e=>{if(e.target.dataset.tab){show(e.target.dataset.tab);if(['pts','rk'].includes(e.target.dataset.tab))points();document.body.classList.toggle('rankonly',e.target.dataset.tab==='rk')}};
+const count=()=>{$('count').textContent='Total players: '+parse().length+', group wale: '+parse().filter(p=>!S.meta?.[p.n]?.d).length+', direct: '+parse().filter(p=>S.meta?.[p.n]?.d).length;$('ptable').innerHTML='<tr><th>Sr. No.</th><th>Player</th><th>Seed</th><th>Direct</th><th></th></tr>'+parse().map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.n)}</td><td><input type="number" min="1" data-i="${i}" value="${esc(S.meta?.[p.n]?.s||'')}" style="width:70px" aria-label="Seed"></td><td><input type="checkbox" data-i="${i}" ${S.meta?.[p.n]?.d?'checked':''} aria-label="Direct"></td><td><button class="del" data-i="${i}" aria-label="Remove">✕</button></td></tr>`).join('');$('names').innerHTML=parse().map(p=>`<option value="${esc(p.n)}">`).join('');totals()};
+function pick(g){
+ const all=parse(),inG=(list,n)=>list.some(p=>p.n===n);
+ if(!all.length){$('msg').textContent='Add players in step 1 first.';return}
+ open(`<p>Group ${g+1}: choose up to 8. A player in another group moves here, and played results stay.</p><div id="chk">${all.map((p,i)=>{const at=S.groups.findIndex(l=>inG(l,p.n));return `<label style="display:block;padding:6px 0"><input type="checkbox" style="width:auto" value="${i}" ${at===g?'checked':''}> ${esc(p.n)}${at>=0&&at!==g?' (Group '+(at+1)+')':''}</label>`}).join('')}</div>`,()=>{
+  const chosen=[...document.querySelectorAll('#chk input:checked')].map(x=>all[+x.value]);
+  keepScores(()=>{S.groups=S.groups.map((l,i)=>i===g?chosen:l.filter(p=>!inG(chosen,p.n)))});
+ });
+ $('chk').onchange=e=>{if(document.querySelectorAll('#chk input:checked').length>8)e.target.checked=false};
+}
+function keepScores(change){
+ const saved={};
+ for(const k in S.gm){const [g,i,j]=k.split('-').map(Number),a=S.groups[g]?.[i]?.n,b=S.groups[g]?.[j]?.n;if(a&&b&&S.gm[k].length)saved[a+'|'+b]=[S.gm[k],S.gmb[k]||S.best]}
+ change();S.gm={};S.gmb={};
+ S.groups.forEach((l,g)=>l.forEach((a,i)=>l.forEach((b,j)=>{
+  if(j<=i)return;
+  const same=saved[a.n+'|'+b.n],flip=saved[b.n+'|'+a.n],k=g+'-'+i+'-'+j;
+  if(same){S.gm[k]=same[0];S.gmb[k]=same[1]}else if(flip){S.gm[k]=flip[0].map(([x,y])=>[y,x]);S.gmb[k]=flip[1]}
+ })));
+}
+$('addg').onclick=()=>{S.groups.push([]);save();groups()};
+let wipe;
+$('empty').onclick=e=>{
+ const b=e.target;
+ if(!wipe){b.textContent='Tap again to empty';wipe=setTimeout(()=>{wipe=0;b.textContent='Manual (empty) draw'},3000);return}
+ clearTimeout(wipe);wipe=0;b.textContent='Manual (empty) draw';
+ S.draws[S.size]={players:Array.from({length:S.size},()=>({n:'',t:''})),scores:{}};save();render();
+};
+$('list').value=S.list;$('list').oninput=e=>{S.list=e.target.value;save();count()};
+$('gsize').value=S.gsize;$('gsize').onchange=e=>{S.gsize=+e.target.value;save()};
+$('qual').value=S.qual;$('qual').onchange=e=>{S.qual=+e.target.value;save();groups()};
+// ids stay fixed so saved draws keep their category
+const LIST=[[0,"Men's Singles"],[1,"Women's Singles"],
+[12,"Junior (U-19) Boys Singles"],[13,"Junior (U-19) Girls Singles"],
+[10,"Junior (U-17) Boys Singles"],[11,"Junior (U-17) Girls Singles"],
+[8,"Sub-Junior (U-15) Boys Singles"],[9,"Sub-Junior (U-15) Girls Singles"],
+[6,"Cadet (U-13) Boys Singles"],[7,"Cadet (U-13) Girls Singles"],
+[4,"Hopes (U-11) Boys Singles"],[5,"Hopes (U-11) Girls Singles"],
+[2,"Hopes (U-9) Boys Singles"],[3,"Hopes (U-9) Girls Singles"],
+[20,"30+ Men's Singles"],[21,"30+ Women's Singles"],[22,"40+ Men's Singles"],[23,"40+ Women's Singles"],[24,"50+ Men's Singles"],[25,"50+ Women's Singles"],
+[26,"Men's Doubles"],[27,"Women's Doubles"],[28,"Mixed Doubles"]];
+const CATS=Object.fromEntries(LIST),ALT={12:18,13:19,8:16,9:17,6:14,7:15};
+const fresh=()=>({size:32,best:1,draws:{},list:'',groups:[],gm:{},gmb:{},rb:{},gsize:4,qual:2,qmode:'auto',picked:{},meta:{}});
+const shared={};
+function apply(data){
+ const title=data?.title&&RO?data.title:S.title;
+ for(const k in S)delete S[k];
+ Object.assign(S,fresh(),data||{},{title});
+ for(const k of ['title','size','best','list','gsize','qual','qmode'])$(k).value=S[k];
+ $('list').placeholder=CATS[CAT].includes('Doubles')?'Arun / Ravi, TN':'Arun, TN';
+ $('msg').textContent='';count();render();groups();
+ if(RO){
+  for(const id of ['grp','draw','kobar','share'])$(id).hidden=false;$('players').hidden=true;
+  $('draw').hidden=!D().players.some(p=>p.n);
+  if(!data)$('msg').textContent='Is category ka draw abhi online nahi hai.';
+ }
+}
+function load(i){
+ CAT=i;
+ if(RO){let d=null;try{d=JSON.parse(shared[i]||shared[ALT[i]])}catch(e){}apply(d);return}
+ let d=null;try{d=JSON.parse(localStorage.getItem('tt-cat:'+i)||localStorage.getItem('tt-cat:'+ALT[i])||(i===0?localStorage.getItem(KEY):null))}catch(e){}
+ apply(d);
+}
+try{S.title=localStorage.getItem('tt-title')||S.title}catch(e){}
+$('cat').innerHTML=LIST.map(([i,c])=>`<option value="${i}">${esc(c)}</option>`).join('');
+$('cat').onchange=e=>load(+e.target.value);
+$('grp').prepend($('best').closest('p'));$('share').append($('online'),$('dl').closest('p'));$('pts').append($('conv'));$('nojs').remove();load(0);show('players');
+const setList=t=>{S.list=t;$('list').value=t;save();count()};
+$('padd').onclick=()=>{
+ const n=$('pname').value.replace(/,/g,' ').trim(),t=$('pteam').value.trim();
+ if(!n){$('msg').textContent='Player ka naam likho.';return}
+ if(parse().some(p=>p.n===n)){$('msg').textContent='Ye naam pehle se hai.';return}
+ S.meta[n]={d:$('pdir').checked};
+ setList((S.list.trim()?S.list.trimEnd()+'\n':'')+(t?n+', '+t:n));
+ $('msg').textContent='Sr. No. '+parse().length+': '+n+' add ho gaya.';
+ $('pname').value=$('pteam').value='';$('pdir').checked=false;$('pname').focus();
+};
+for(const id of ['pname','pteam'])$(id).onkeydown=e=>{if(e.key==='Enter')$('padd').click()};
+$('ptable').onclick=e=>{const b=e.target.closest('.del');if(!b)return;setList(parse().filter((_,i)=>i!==+b.dataset.i).map(p=>p.t?p.n+', '+p.t:p.n).join('\n'))};
+let db=null;
+const timers={};
+function autoPub(){
+ let on=false;try{on=!!localStorage.getItem('tt-pub:'+CAT)}catch(e){}
+ if(!db||!on)return;
+ const id=CAT,json=JSON.stringify(S);clearTimeout(timers[id]);
+ timers[id]=setTimeout(async()=>{try{await db.doc('events/'+id).set({json})}catch(e){$('msg').textContent='Online update nahi hua. Publish button dabao.'}},1500);
+}
+$('pub').onclick=async()=>{
+ if(!db){$('msg').textContent='Online publish sirf online link wale page par chalta hai.';return}
+ try{await db.doc('events/'+CAT).set({json:JSON.stringify(S)});try{localStorage.setItem('tt-pub:'+CAT,'1')}catch(e){}$('msg').textContent=CATS[CAT]+' online ho gaya.'}
+ catch(e){$('msg').textContent='Publish nahi ho paya. Dobara try karo.'}
+};
+let liveAsk;
+const rand=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+$('live').onclick=()=>{
+ const say=t=>{$('msg').textContent=t},list=parse();
+ if(list.length<2||list.length>256){say('Live draw ke liye 2 se 256 players chahiye.');return}
+ if(!liveAsk){liveAsk=1;say('Purana knockout draw aur scores hat jayenge. Shuru karne ke liye Live draw dobara dabao.');return}
+ liveAsk=0;
+ let size=4;while(size<list.length)size*=2;
+ let seeds=[1];while(seeds.length<size)seeds=seeds.flatMap(s=>[s,seeds.length*2+1-s]);
+ const pos=list.map((_,i)=>seeds.indexOf(i+1)),seeded=list.filter(p=>+p.s).sort((a,b)=>a.s-b.s),rest=list.filter(p=>!+p.s);
+ for(let i=rest.length-1;i>0;i--){const j=rand(i+1);[rest[i],rest[j]]=[rest[j],rest[i]]}
+ const order=[...seeded,...rest],players=Array.from({length:size},()=>({n:'',t:''}));
+ pos.forEach(f=>players[f]={n:'???',t:''});
+ S.size=size;$('size').value=size;S.draws[size]={players,scores:{}};
+ const lock=on=>['cat','size','live'].forEach(id=>$(id).disabled=on);
+ let k=0;lock(true);save();render();show('ko');say('Live draw shuru ho raha hai...');
+ const step=()=>{
+  const p=order[k],f=pos[k];players[f]={...p};k++;save();render();
+  say(k+'/'+order.length+': '+p.n+(p.s?' (Seed '+p.s+')':'')+' → Match '+(Math.floor(f/2)+1));
+  if(k<order.length)setTimeout(step,2500);else{lock(false);say('Live draw complete ho gaya.')}
+ };
+ setTimeout(step,2500);
+};
+let ask1;
+function twice(key){if(ask1===key){ask1='';return true}ask1=key;return false}
+function refresh(){$('best').value=S.best;save();render();groups()}
+function conv(){
+ const before=JSON.stringify({gm:S.gm,gmb:S.gmb,draws:S.draws,best:S.best});
+ const one=(sets,bo,partial)=>{
+  const [x,y]=tally(sets,bo);if(x===y||!partial&&Math.max(x,y)<Math.ceil(bo/2))return null;
+  const w=x>y?0:1;return [[...sets.slice(0,bo)].reverse().find(v=>tally([v],1)[w]===1)];
+ };
+ for(const k in S.gm)if(S.gm[k].length)S.gmb[k]??=S.best;
+ for(const d of Object.values(S.draws))for(const r of Object.values(d.scores)){
+  if(!r.sets.length)continue;r.bo??=S.best;const n=one(r.sets,r.bo);if(n){r.sets=n;r.bo=1}
+ }
+ const kept=[];
+ S.groups.forEach((list,g)=>{
+  for(const k in S.gm){
+   if(!k.startsWith(g+'-')||!S.gm[k].length)continue;
+   const n=one(S.gm[k],S.gmb[k],true),[,i,j]=k.split('-');
+   if(n){S.gm[k]=n;S.gmb[k]=1}else kept.push('Group '+(g+1)+': '+list[i]?.n+' vs '+list[j]?.n);
+  }
+ });
+ S.best=1;
+ const old=JSON.parse(before);
+ if(JSON.stringify([S.gm,S.draws])!==JSON.stringify([old.gm,old.draws])){if(!localStorage.getItem('tt-backup:'+CAT))localStorage.setItem('tt-backup:'+CAT,before)}
+ refresh();return kept;
+}
+$('to1').onclick=e=>{
+ const b=e.target;
+ if(!twice('c'+CAT)){b.textContent='Pakka? Dobara dabao';return}
+ b.textContent='Purane results Best of 1 karo';
+ let kept;try{kept=conv()}catch(err){$('msg').textContent='Backup nahi ban paya. Page refresh karo.';return}
+ $('msg').textContent=kept.length?'In matches ka score adhura ya galat hai, inhe dobara daalo: '+kept.join(', '):'Ho gaya. Group table Best of 1 ke hisaab se update ho gayi.';
+};
+// one time only: every saved category goes to best of 1
+const converted=[];
+try{
+ if(!localStorage.getItem('tt-auto2')){
+  const cur=CAT,notes=[];
+  for(const [id,name] of LIST){
+   load(id);
+   if(!S.list.trim()&&!S.groups.length&&!Object.keys(S.draws).some(k=>S.draws[k].players.some(p=>p.n)))continue;
+   const kept=conv();converted.push(id);
+   if(kept.length)notes.push(name+' ('+kept.join(', ')+')');
+  }
+  load(cur);localStorage.setItem('tt-auto2','1');
+  if(converted.length)$('msg').textContent='Sab categories Best of 1 ho gayi.'+(notes.length?' Ye matches dobara daalo: '+notes.join('; '):'');
+ }
+}catch(err){$('msg').textContent='Best of 1 apne aap nahi hua. Button se karo.'}
+try{
+ if(!localStorage.getItem('tt-restore1')){
+  const cur=CAT;load(0);let added=0;
+  const old='Rohit,Sivam,2;Rohit,Gaman,6;Sivam,Gaman,8;Aarna,Arhat,1;Aarna,Pandey,2;Aarna,Manis,4;Arhat,Pandey,7;Arhat,Manis,3;Pandey,Manis,8;Manan,Jadav,2;Manan,Jnu,1;Manan,Naman m,2;Jadav,Jnu,2;Jadav,Naman m,8;Jnu,Naman m,9'.split(';').map(r=>r.split(','));
+  S.groups.forEach((l,g)=>l.forEach((a,i)=>l.forEach((b,j)=>{
+   const k=g+'-'+i+'-'+j,x=a.n.trim(),y=b.n.trim();if(j<=i||S.gm[k]?.length)return;
+   const r=old.find(r=>r[0]===x&&r[1]===y||r[0]===y&&r[1]===x);if(!r)return;
+   S.gm[k]=[r[0]===x?[11,+r[2]]:[+r[2],11]];S.gmb[k]=1;added++;
+  })));
+  if(added){save();groups();localStorage.setItem('tt-restore1','1');converted.push(0);$('msg').textContent=added+' purane results wapas aa gaye.'}
+  load(cur);if(added)$('msg').textContent=added+' purane results wapas aa gaye.';
+ }
+}catch(err){}
+$('undo1').onclick=e=>{
+ let old=null;try{old=JSON.parse(localStorage.getItem('tt-backup:'+CAT))}catch(err){}
+ if(!old){$('msg').textContent='Is category ka koi backup nahi hai.';return}
+ if(!twice('u'+CAT)){$('msg').textContent='Badalne ke baad daale scores hat jayenge. Undo dobara dabao.';return}
+ Object.assign(S,old);refresh();$('msg').textContent='Purane scores wapas aa gaye.';
+};
+const PLACES=[['W','Winner'],['1','Runner-up'],['2','Semifinal'],['4','Quarterfinal'],['8','Round of 16'],['16','Round of 32'],['32','Round of 64'],['64','Round of 128'],['128','Round of 256'],['G','Sirf group']];
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){$('msg').textContent='Save nahi hua, phone ki storage check karo.';return false}};
+function results(){
+ const out={};
+ for(const p of S.groups.flat())out[p.n]='G';
+ let done=false;
+ if(D().players.some(p=>p.n)){
+  for(const list of build())for(const m of list){
+   const names=[m.a,m.b].map(i=>i==null?'':D().players[i].n);
+   names.forEach(n=>{if(n)out[n]=String(list.length)});
+   if(list.length===1&&m.win!=null){out[D().players[m.win].n]='W';done=true}
+  }
+ }
+ return{out,done};
+}
+const LV=['Champ. 180','Champ. 120','Tourn. 90','GSTTA Ranking 50','GSTTA State 90'];
+const DEF={W:[180,120,90,50,90],'1':[120,80,60,40,70],'2':[90,60,45,30,50],'4':[60,40,30,20,30],'8':[30,20,15,10,15],'16':[20,15,10,5,10],'32':[10,7,5,2,5],'64':[7,5,3,0,0],'128':[0,0,0,0,0],G:[2,1.5,1,0,0]};
+const ptable=()=>{const s=read('tt-points2',{});return Object.fromEntries(Object.entries(DEF).map(([k,a])=>[k,a.map((v,i)=>s[k]?.[i]??v)]))};
+function info(t){
+ let d={};try{d=JSON.parse(t.data)}catch(e){}
+ const wins={},team={};
+ for(const p of [...(d.groups||[]).flat(),...Object.values(d.draws||{}).flatMap(x=>x.players)])if(p.n&&p.t)team[p.n]=p.t;
+ for(const [k,sets] of Object.entries(d.gm||{})){
+  const [g,i,j]=k.split('-').map(Number),bo=d.gmb?.[k]||d.best,[x,y]=tally(sets,bo);
+  if(Math.max(x,y)<Math.ceil(bo/2))continue;
+  const n=d.groups[g]?.[x>y?i:j]?.n;if(n)wins[n]=(wins[n]||0)+1;
+ }
+ return{wins,team};
+}
+function points(){
+ const pt=ptable(),all=read('tt-history',[]),sel=$('period').value;
+ $('tdate').value||=new Date().toLocaleDateString('en-CA');
+ $('pform').innerHTML='<table><tr><th>Stage</th>'+LV.map(l=>`<th>${l}</th>`).join('')+'</tr>'+PLACES.map(([k,l])=>`<tr><td>${k==='G'?'Group (per win)':l}</td>${LV.map((_,i)=>`<td><input type="number" min="0" step="0.5" inputmode="decimal" data-k="${k}" data-l="${i}" value="${+pt[k][i]}" style="width:64px"></td>`).join('')}</tr>`).join('')+'</table>';
+ $('tlist').innerHTML=all.filter(t=>t.cat===CAT).map(t=>`<p>${esc(t.date)} · ${esc(t.name)} <select data-lv="${t.id}">${LV.map((l,i)=>`<option value="${i}" ${(t.level??2)===i?'selected':''}>${l}</option>`).join('')}</select> <button data-open="${t.id}">Open</button></p>`).join('')||'<p>Is category me abhi koi tournament save nahi hai.</p>';
+ let rc=$('rcat').value||String(CAT);
+ const cats=LIST.filter(([i])=>i===CAT||all.some(t=>t.cat===i));
+ $('rcat').innerHTML='<option value="all">Overall (sab categories)</option>'+cats.map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join('');
+ $('rcat').value=rc;if($('rcat').selectedIndex<0){rc=String(CAT);$('rcat').value=rc}
+ const pool=all.filter(t=>rc==='all'||String(t.cat)===rc),key=t=>t.date+' · '+t.name;
+ const months=[...new Set(pool.map(t=>t.date.slice(0,7)))].sort().reverse(),events=[...new Set(pool.map(key))].sort();
+ $('period').innerHTML='<option value="">Sab tournaments</option>'+months.map(m=>`<option value="${m}">Month ${m}</option>`).join('')+events.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+ $('period').value=sel;if($('period').selectedIndex<0)$('period').value='';
+ const v=$('period').value,sum={},cols=new Set();
+ for(const t of pool){
+  const col=key(t);if(v&&col!==v&&!t.date.startsWith(v))continue;
+  cols.add(col);const {wins,team}=info(t),l=t.level??2;
+  for(const [n,k] of Object.entries(t.results)){
+   const r=sum[n]??={by:{},team:''},p=k==='G'?(wins[n]||0)*pt.G[l]:+pt[k][l]||0;
+   r.team=team[n]||r.team;r.by[col]=(r.by[col]||0)+p;
+  }
+ }
+ const heads=[...cols].sort(),best=Math.max(1,+$('bestn').value||4);
+ const rows=Object.entries(sum).map(([n,r])=>({n,...r,total:Object.values(r.by).sort((a,b)=>b-a).slice(0,best).reduce((a,b)=>a+b,0)})).sort((a,b)=>b.total-a.total);
+ $('rank').innerHTML='<table><tr><th>S.N.</th><th>Name</th><th>State/Inst.</th>'+heads.map(h=>{const [d,...n]=h.split(' · ');return `<th>${esc(n.join(' · '))}<br>${esc(d)}</th>`}).join('')+`<th>Points<br>Best ${best}</th><th>Position</th></tr>`+rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${esc(r.team)}</td>${heads.map(h=>`<td>${r.by[h]??''}</td>`).join('')}<td><b>${r.total}</b></td><td>${rows.findIndex(x=>x.total===r.total)+1}</td></tr>`).join('')+'</table>';
+}
+$('pform').onchange=e=>{const {k,l}=e.target.dataset,pt=ptable();pt[k]=[...pt[k]];pt[k][l]=+e.target.value||0;write('tt-points2',pt);points()};
+$('period').onchange=points;$('rcat').onchange=points;$('bestn').onchange=points;
+$('rdl').onclick=async()=>{
+ const data=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:14px sans-serif}table{border-collapse:collapse}th,td{border:1px solid #888;padding:6px}</style><h2>Player ranking: ${esc($('rcat').selectedOptions[0]?.text||'')}</h2>${$('rank').innerHTML}`,filename='ranking-'+new Date().toLocaleDateString('en-CA')+'.html';
+ try{
+  if(window.claude){const d=await window.claude.use('downloads');if(!d){$('msg').textContent='Yahan download available nahi hai.';return}await d.save({filename,data})}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/html'}));a.download=filename;a.click()}
+ }catch(e){$('msg').textContent='Download nahi hua. Dobara try karo.'}
+};
+$('tlist').onchange=e=>{const id=e.target.dataset.lv;if(!id)return;const all=read('tt-history',[]),t=all.find(t=>t.id===id);if(t){t.level=+e.target.value;write('tt-history',all);points()}};
+function store(){
+ const date=$('tdate').value,name=S.title.trim()||'Tournament',{out,done}=results();
+ if(!date||!Object.keys(out).length){$('msg').textContent='Date daalo aur pehle groups ya knockout banao.';return}
+ const id=[CAT,date,name].join('~').replace(/["<>]/g,''),all=read('tt-history',[]).filter(t=>t.id!==id);
+ all.push({id,cat:CAT,date,name,results:out,level:+$('tlevel').value,data:JSON.stringify(S)});
+ if(write('tt-history',all)){points();$('msg').textContent='Tournament save ho gaya.'+(done?'':' Final abhi baki hai, poora hone par dobara save karo.')}
+}
+$('tsave').onclick=store;
+$('tlist').onclick=e=>{
+ const id=e.target.dataset.open;if(!id)return;
+ if(!twice('o'+id)){$('msg').textContent='Abhi ka draw hat kar saved wala khulega. Pehle use save karo, phir Open dobara dabao.';return}
+ const t=read('tt-history',[]).find(t=>t.id===id);if(!t)return;
+ apply(JSON.parse(t.data));$('tdate').value=t.date;save();points();$('msg').textContent='Saved tournament khul gaya.';
+};
+$('tnew').onclick=()=>{
+ if(!twice('n'+CAT)){$('msg').textContent='Groups, scores aur knockout khali honge (players list rahegi). Pehle save karo, phir dobara dabao.';return}
+ S.groups=[];S.gm={};S.gmb={};S.draws={};S.picked={};S.title='Naya Tournament';$('title').value=S.title;$('tdate').value='';
+ save();render();groups();points();$('msg').textContent='Naya tournament shuru. Upar naam likho.';
+};
+$('dl').onclick=async()=>{
+ const cur=CAT;let body='';
+ for(const [id,name] of LIST){
+  load(id);
+  const list=parse(),ko=D().players.some(p=>p.n);
+  if(!list.length&&!ko&&!S.groups.length)continue;
+  body+=`<h2 class="page">${esc(name)}</h2>`;
+  if(list.length)body+=`<div class="page"><table><tr><th>Sr. No.</th><th>Player</th><th>Team</th></tr>${list.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.n)}${p.d?' (Direct)':''}</td><td>${esc(p.t)}</td></tr>`).join('')}</table></div>`;
+  if(S.groups.length)body+=`<div class="page"><div id="groups">${$('groups').innerHTML}</div></div>`;
+  if(ko)body+=`<div id="draw">${$('draw').innerHTML}</div>`;
+ }
+ load(cur);
+ if(!body){$('msg').textContent='Abhi download karne ke liye koi player nahi hai.';return}
+ body=body.replace(/<button class="pick"[^>]*>.*?<\/button>/g,'').replace(/<button/g,'<div').replace(/<\/button>/g,'</div>').replace(/ id="r\d+"/g,'');
+ const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${document.querySelector('style').textContent} .gm{border:1px solid #35578a;border-radius:8px;padding:8px}</style></head><body><h1 class="page">${esc(S.title)}</h1><p class="page">${new Date().toLocaleString()}</p>${body}</body></html>`;
+ const filename='draw-'+new Date().toISOString().slice(0,10)+'.html';
+ try{
+  if(window.claude){const d=await window.claude.use('downloads');if(!d){$('msg').textContent='Yahan download available nahi hai.';return}await d.save({filename,data:html})}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=filename;a.click()}
+ }catch(e){$('msg').textContent='Download nahi hua. Dobara try karo.'}
+};
+(async()=>{
+ if(!window.claude)return;
+ const user=await window.claude.use('user'),owner=(await user?.isOwner())??false;
+ db=await window.claude.use('db');
+ if(owner){
+  for(const id of converted){try{if(db&&localStorage.getItem('tt-pub:'+id))await db.doc('events/'+id).set({json:localStorage.getItem('tt-cat:'+id)})}catch(e){}}
+  return;
+ }
+ RO=true;document.body.classList.add('ro');load(CAT);
+ if(!db){$('msg').textContent='Online draw dekhne ke liye sign in karo.';return}
+ db.collection('events').onSnapshot(q=>{q.docs.forEach(d=>shared[d.id]=d.data().json);load(CAT)},()=>{$('msg').textContent='Draw load nahi hua. Page dobara kholo.'});
+})();
+if(!window.claude)$('online').hidden=true;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
